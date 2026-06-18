@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>برنامه تعاملی زبان مهرداد</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=JetBrains+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --card: #1a1a24;
+    --border: #2a2a38;
+    --accent: #6c63ff;
+    --accent2: #ff6b6b;
+    --accent3: #43e97b;
+    --gold: #ffd700;
+    --text: #e8e8f0;
+    --muted: #7070a0;
+    --danger: #ff4444;
+    --mic-glow: #43e97b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(ellipse at 20% 50%, rgba(108,99,255,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(67,233,123,0.05) 0%, transparent 50%),
+                radial-gradient(ellipse at 60% 80%, rgba(255,107,107,0.05) 0%, transparent 50%);
+    animation: bgPulse 8s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+  @keyframes bgPulse {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    50% { transform: scale(1.05) rotate(2deg); }
+  }
+
+  .container { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 20px; }
+
+  .header { text-align: center; padding: 24px 0 16px; }
+  .header .badge {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--accent), #9c94ff);
+    color: white;
+    font-size: 11px; font-weight: 700; letter-spacing: 2px;
+    padding: 4px 14px; border-radius: 20px; margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+  .header h1 {
+    font-size: 1.9rem; font-weight: 900;
+    background: linear-gradient(135deg, #fff 0%, #a8a0ff 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    line-height: 1.2;
+  }
+  .header p { color: var(--muted); font-size: 0.88rem; margin-top: 8px; direction: rtl; }
+
+  .xp-section {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 12px 16px; margin-bottom: 20px;
+  }
+  .xp-avatar {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--accent), #9c94ff);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; flex-shrink: 0;
+  }
+  .xp-info { flex: 1; }
+  .xp-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; direction: rtl; }
+  .xp-bar-bg { background: var(--border); border-radius: 8px; height: 8px; overflow: hidden; }
+  .xp-bar-fill {
+    height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 8px; transition: width 0.8s cubic-bezier(0.4,0,0.2,1); width: 0%;
+  }
+  .xp-score { font-family: 'JetBrains Mono', monospace; font-size: 1.2rem; font-weight: 700; color: var(--gold); min-width: 60px; text-align: right; }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 4px; }
+  .tab-btn {
+    flex-shrink: 0; background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    padding: 10px 18px; border-radius: 12px; cursor: pointer; font-size: 0.85rem; font-weight: 600;
+    transition: all 0.2s; font-family: 'Inter', sans-serif; white-space: nowrap;
+  }
+  .tab-btn:hover { border-color: var(--accent); color: var(--text); }
+  .tab-btn.active {
+    background: linear-gradient(135deg, var(--accent), #9c94ff); border-color: transparent;
+    color: white; box-shadow: 0 4px 20px rgba(108,99,255,0.4);
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+    padding: 24px; margin-bottom: 16px; transition: border-color 0.2s;
+  }
+  .card:hover { border-color: rgba(108,99,255,0.3); }
+  .card-title {
+    font-size: 0.75rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 16px;
+  }
+
+  /* 25-day plan */
+  .day-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 16px;
+  }
+  .day-cell {
+    background: var(--surface); border: 2px solid var(--border); border-radius: 12px;
+    padding: 10px 4px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative;
+  }
+  .day-cell:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .day-cell.done { border-color: var(--accent3); background: rgba(67,233,123,0.08); }
+  .day-cell.current { border-color: var(--gold); box-shadow: 0 0 16px rgba(255,215,0,0.3); }
+  .day-cell .dnum { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 1rem; }
+  .day-cell .dcheck { font-size: 0.65rem; color: var(--accent3); position: absolute; top: 2px; left: 2px; }
+  .day-cell .dweek { font-size: 0.6rem; color: var(--muted); margin-top: 2px; }
+
+  .day-detail {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 18px; margin-top: 12px;
+  }
+  .day-detail h3 { font-size: 1.1rem; color: var(--gold); margin-bottom: 10px; direction: rtl; }
+  .day-topics { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .day-topic-chip {
+    background: rgba(108,99,255,0.15); border: 1px solid rgba(108,99,255,0.4);
+    border-radius: 20px; padding: 5px 12px; font-size: 0.78rem; color: var(--text); direction: rtl;
+  }
+  .day-goal { font-size: 0.85rem; color: var(--muted); direction: rtl; line-height: 1.6; margin-bottom: 14px; }
+
+  /* Voice conversation */
+  .voice-stage {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 20px 0; position: relative;
+  }
+  .mic-button {
+    width: 110px; height: 110px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #9c94ff);
+    border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-size: 2.5rem; position: relative; transition: transform 0.2s;
+    box-shadow: 0 8px 30px rgba(108,99,255,0.4);
+  }
+  .mic-button:hover { transform: scale(1.05); }
+  .mic-button.recording {
+    background: linear-gradient(135deg, var(--danger), #ff8a8a);
+    animation: micPulse 1.2s infinite;
+  }
+  .mic-button.ai-speaking {
+    background: linear-gradient(135deg, var(--accent3), #38d677);
+    animation: aiPulse 1.5s infinite;
+  }
+  @keyframes micPulse {
+    0%,100% { box-shadow: 0 8px 30px rgba(255,68,68,0.4), 0 0 0 0 rgba(255,68,68,0.5); }
+    50% { box-shadow: 0 8px 30px rgba(255,68,68,0.6), 0 0 0 20px rgba(255,68,68,0); }
+  }
+  @keyframes aiPulse {
+    0%,100% { box-shadow: 0 8px 30px rgba(67,233,123,0.4), 0 0 0 0 rgba(67,233,123,0.5); }
+    50% { box-shadow: 0 8px 30px rgba(67,233,123,0.6), 0 0 0 20px rgba(67,233,123,0); }
+  }
+  .mic-status {
+    margin-top: 14px; font-size: 0.9rem; color: var(--muted); direction: rtl; text-align: center; min-height: 24px;
+  }
+  .mic-status.active { color: var(--accent3); font-weight: 600; }
+
+  .live-transcript {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px; margin-top: 16px; min-height: 50px; font-size: 0.95rem;
+    direction: ltr; color: var(--text); width: 100%; text-align: left;
+  }
+  .live-transcript.empty { color: var(--muted); font-style: italic; }
+
+  .chat-scenario {
+    background: linear-gradient(135deg, rgba(108,99,255,0.15), rgba(67,233,123,0.08));
+    border: 1px solid rgba(108,99,255,0.3); border-radius: 14px; padding: 12px 16px;
+    margin-bottom: 12px; font-size: 0.85rem; direction: rtl; color: rgba(255,255,255,0.8);
+  }
+  .chat-scenario strong { color: var(--accent); }
+
+  .chat-messages {
+    height: 320px; overflow-y: auto; padding: 4px; display: flex; flex-direction: column;
+    gap: 10px; margin-bottom: 12px; scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+  }
+  .msg { max-width: 80%; padding: 12px 16px; border-radius: 18px; font-size: 0.9rem; line-height: 1.5; animation: msgIn 0.3s cubic-bezier(0.4,0,0.2,1); }
+  @keyframes msgIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .msg.ai { background: var(--surface); border: 1px solid var(--border); align-self: flex-start; border-bottom-left-radius: 4px; direction: ltr; }
+  .msg.user { background: linear-gradient(135deg, var(--accent), #9c94ff); align-self: flex-end; border-bottom-right-radius: 4px; color: white; direction: ltr; }
+  .msg.typing { background: var(--surface); border: 1px solid var(--border); align-self: flex-start; border-bottom-left-radius: 4px; padding: 14px 18px; }
+  .typing-dots { display: flex; gap: 5px; }
+  .typing-dots span { width: 7px; height: 7px; background: var(--muted); border-radius: 50%; animation: blink 1.2s infinite; }
+  .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,80%,100%{opacity:.3} 40%{opacity:1} }
+
+  .msg-feedback { font-size: 0.75rem; margin-top: 6px; padding: 6px 10px; border-radius: 8px; background: rgba(0,0,0,0.2); direction: rtl; }
+  .msg-feedback.good { color: var(--accent3); }
+  .msg-feedback.tip { color: var(--gold); }
+  .replay-btn {
+    display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; background: rgba(108,99,255,0.15);
+    border: 1px solid rgba(108,99,255,0.4); color: var(--accent); border-radius: 20px; padding: 4px 10px;
+    font-size: 0.72rem; cursor: pointer; font-family: 'Inter', sans-serif;
+  }
+  .replay-btn:hover { background: rgba(108,99,255,0.25); }
+
+  .scenario-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .scen-btn {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    padding: 7px 14px; border-radius: 20px; cursor: pointer; font-size: 0.8rem; font-weight: 600;
+    transition: all 0.2s; font-family: 'Inter', sans-serif; direction: rtl;
+  }
+  .scen-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .scen-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+  .mic-controls { display: flex; gap: 10px; width: 100%; margin-top: 14px; }
+  .ctrl-btn {
+    flex: 1; background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    padding: 10px; border-radius: 12px; cursor: pointer; font-size: 0.82rem; font-weight: 600;
+    font-family: 'Inter', sans-serif; transition: all 0.2s; direction: rtl;
+  }
+  .ctrl-btn:hover { border-color: var(--accent); }
+  .ctrl-btn.danger:hover { border-color: var(--danger); color: var(--danger); }
+
+  .listen-mode-toggle {
+    display: flex; gap: 8px; background: var(--surface); border-radius: 12px; padding: 4px; margin-bottom: 14px;
+  }
+  .listen-mode-btn {
+    flex: 1; background: none; border: none; color: var(--muted); padding: 8px; border-radius: 10px;
+    cursor: pointer; font-size: 0.8rem; font-weight: 600; font-family: 'Inter', sans-serif; transition: all 0.2s; direction: rtl;
+  }
+  .listen-mode-btn.active { background: var(--accent); color: white; }
+
+  /* Pronunciation score */
+  .pron-meter {
+    display: flex; gap: 3px; margin-top: 8px;
+  }
+  .pron-bar { height: 6px; flex: 1; border-radius: 3px; background: var(--border); }
+  .pron-bar.fill { background: linear-gradient(90deg, var(--accent3), var(--accent)); }
+
+  .timer-mini {
+    display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 8px 14px; margin-bottom: 12px; font-size: 0.85rem;
+  }
+  .timer-mini .tnum { font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--gold); }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; text-align: center; }
+  .stat-num {
+    font-family: 'JetBrains Mono', monospace; font-size: 1.8rem; font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .stat-label { font-size: 0.75rem; color: var(--muted); margin-top: 4px; direction: rtl; }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #9c94ff); color: white; border: none; border-radius: 12px;
+    padding: 12px 24px; font-size: 0.9rem; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif;
+    transition: transform 0.2s, box-shadow 0.2s; width: 100%;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(108,99,255,0.4); }
+  .btn-primary:disabled { opacity: 0.5; cursor: default; transform: none; }
+
+  .btn-secondary {
+    background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 20px; font-size: 0.85rem; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .notif {
+    position: fixed; top: 20px; right: 50%; transform: translateX(50%);
+    background: linear-gradient(135deg, var(--accent), #9c94ff); color: white; padding: 10px 20px;
+    border-radius: 30px; font-size: 0.85rem; font-weight: 700; z-index: 999;
+    animation: notifIn 0.3s ease, notifOut 0.3s ease 1.5s forwards; pointer-events: none; direction: rtl;
+  }
+  @keyframes notifIn { from { opacity:0; transform: translateX(50%) translateY(-20px); } to { opacity:1; transform: translateX(50%) translateY(0); } }
+  @keyframes notifOut { to { opacity:0; transform: translateX(50%) translateY(-20px); } }
+
+  .browser-warning {
+    background: rgba(255,68,68,0.1); border: 1px solid rgba(255,68,68,0.4); border-radius: 14px;
+    padding: 14px; margin-bottom: 14px; font-size: 0.85rem; direction: rtl; color: #ff9999; display: none;
+  }
+  .browser-warning.show { display: block; }
+
+  @media (max-width: 600px) {
+    .stats-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-num { font-size: 1.4rem; }
+    .header h1 { font-size: 1.4rem; }
+    .day-grid { grid-template-columns: repeat(5, 1fr); }
+    .mic-button { width: 90px; height: 90px; font-size: 2rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="badge">🎯 برنامه فشرده ۲۵ روزه</div>
+    <h1>برنامه تعاملی زبان مهرداد</h1>
+    <p>مکالمه صوتی واقعی — یک ساعت در روز — مخصوص مدیر فروش</p>
+  </div>
+
+  <div class="browser-warning" id="browserWarning">
+    ⚠️ مرورگر فعلی از تشخیص گفتار پشتیبانی نمی‌کند. لطفاً از Chrome یا Edge روی موبایل/دسکتاپ استفاده کن تا قابلیت صوتی فعال شود.
+  </div>
+
+  <div class="xp-section">
+    <div class="xp-avatar">💼</div>
+    <div class="xp-info">
+      <div class="xp-label" id="levelLabel">روز ۱ از ۲۵ — شروع دوره فشرده</div>
+      <div class="xp-bar-bg"><div class="xp-bar-fill" id="xpBar"></div></div>
+    </div>
+    <div class="xp-score" id="xpScore">0 XP</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('plan')">📅 برنامه ۲۵ روزه</button>
+    <button class="tab-btn" onclick="switchTab('voice')">🎙️ مکالمه صوتی</button>
+    <button class="tab-btn" onclick="switchTab('listening')">👂 تمرین شنیداری</button>
+    <button class="tab-btn" onclick="switchTab('progress')">📊 پیشرفت من</button>
+  </div>
+
+  <!-- PLAN PANEL -->
+  <div id="panel-plan" class="panel active">
+    <div class="card">
+      <div class="card-title">📅 برنامه فشرده ۲۵ روزه — یک ساعت در روز</div>
+      <p style="font-size:0.85rem; color:var(--muted); direction:rtl; margin-bottom:16px; line-height:1.6;">
+        این برنامه برای سطح متوسط رو به بالا طراحی شده — مستقیم می‌ریم سراغ زبان تجاری واقعی، مذاکره، و مکالمه روان. هر روز روی یک موضوع کاری تمرکز می‌کنیم.
+      </p>
+      <div class="day-grid" id="dayGrid"></div>
+      <div class="day-detail" id="dayDetail"></div>
+    </div>
+  </div>
+
+  <!-- VOICE PANEL -->
+  <div id="panel-voice" class="panel">
+    <div class="card">
+      <div class="card-title">🎙️ مکالمه صوتی زنده با AI Coach</div>
+      <div style="margin-bottom:10px; font-size:0.8rem; color:var(--muted); direction:rtl;">
+        📌 سناریوی امروز رو انتخاب کن، دکمه میکروفون رو بزن و به انگلیسی صحبت کن. AI هم با صدا جواب می‌ده!
+      </div>
+      <div class="scenario-btns" id="scenarioBtns"></div>
+      <div class="chat-scenario" id="chatScenario"></div>
+
+      <div class="timer-mini">
+        ⏱️ <span>زمان این جلسه:</span> <span class="tnum" id="sessionTimer">00:00</span>
+        <span style="margin-right:auto; color:var(--muted); font-size:0.78rem;" id="sessionGoal">هدف: ۶۰ دقیقه</span>
+      </div>
+
+      <div class="chat-messages" id="chatMessages"></div>
+
+      <div class="voice-stage">
+        <button class="mic-button" id="micBtn" onclick="toggleRecording()">🎤</button>
+        <div class="mic-status" id="micStatus">برای صحبت کردن، دکمه میکروفون را لمس کن</div>
+        <div class="live-transcript empty" id="liveTranscript">متن گفتار تو اینجا نشان داده می‌شود...</div>
+        <div class="mic-controls">
+          <button class="ctrl-btn" onclick="repeatLastAI()">🔁 تکرار صدای AI</button>
+          <button class="ctrl-btn danger" onclick="resetChat()">🗑️ شروع دوباره</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LISTENING PANEL -->
+  <div id="panel-listening" class="panel">
+    <div class="card">
+      <div class="card-title">👂 تمرین شنیداری — AI برات جمله می‌خونه</div>
+      <p style="font-size:0.83rem; color:var(--muted); direction:rtl; margin-bottom:16px;">
+        یک جمله تجاری انتخاب کن، به انگلیسی برات خونده می‌شه (حتی چند بار، با سرعت‌های مختلف)، بعد سعی کن دقیقاً همونو با صدا تکرار کنی تا تلفظت رو بسنجم.
+      </p>
+      <div class="category-bar" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;" id="listenCatBar"></div>
+      <div style="background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px; margin-bottom:14px;">
+        <div style="font-size:1.1rem; font-weight:600; direction:ltr; color:var(--text); margin-bottom:8px;" id="listenSentence">برای شروع یک جمله انتخاب کن</div>
+        <div style="font-size:0.85rem; color:var(--muted); direction:rtl;" id="listenTranslation"></div>
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:16px;">
+        <button class="btn-primary" style="width:auto; flex:1;" onclick="playListenSentence(1)">🔊 سرعت عادی</button>
+        <button class="btn-primary" style="width:auto; flex:1; background:linear-gradient(135deg,var(--accent3),#38d677);" onclick="playListenSentence(0.6)">🐢 سرعت آهسته</button>
+      </div>
+      <div class="voice-stage" style="padding-top:0;">
+        <button class="mic-button" id="micBtnListen" onclick="toggleListenRecording()">🎤</button>
+        <div class="mic-status" id="micStatusListen">حالا تو هم همین جمله رو بگو</div>
+        <div class="live-transcript empty" id="liveTranscriptListen">گفتار تو اینجا نشان داده می‌شود...</div>
+      </div>
+      <div id="listenResult" style="display:none; margin-top:16px; background:rgba(67,233,123,0.07); border:1px solid rgba(67,233,123,0.2); border-radius:14px; padding:16px;">
+        <div style="font-size:0.85rem; color:var(--accent3); font-weight:700; margin-bottom:8px; direction:rtl;" id="listenScoreLabel"></div>
+        <div class="pron-meter" id="pronMeter"></div>
+        <div style="font-size:0.8rem; color:var(--muted); margin-top:10px; direction:rtl;" id="listenFeedback"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROGRESS PANEL -->
+  <div id="panel-progress" class="panel">
+    <div class="card">
+      <div class="card-title">📊 گزارش پیشرفت دوره ۲۵ روزه</div>
+      <div class="stats-grid">
+        <div class="stat-box"><div class="stat-num" id="statDays">0/25</div><div class="stat-label">روز کامل شده</div></div>
+        <div class="stat-box"><div class="stat-num" id="statChat">0</div><div class="stat-label">مکالمه صوتی</div></div>
+        <div class="stat-box"><div class="stat-num" id="statMinutes">0</div><div class="stat-label">دقیقه تمرین</div></div>
+      </div>
+      <div style="background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:12px;">
+        <div class="card-title">🏅 دستاوردهای من</div>
+        <div id="achievements" style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;"></div>
+      </div>
+      <div style="background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px;">
+        <div class="card-title">📈 توصیه بعدی</div>
+        <div id="recommendation" style="font-size:0.9rem; color:var(--text); direction:rtl; line-height:1.6;"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============ 25-DAY PLAN DATA ============
+const planDays = [
+  { d:1, title:'معارفه و معرفی حرفه‌ای', topics:['Introductions','Small talk'], goal:'یاد می‌گیری خودت و شرکتت رو در عرض ۳۰ ثانیه به‌صورت حرفه‌ای معرفی کنی.' },
+  { d:2, title:'تماس تلفنی اول با مشتری خارجی', topics:['Phone etiquette','Cold call'], goal:'تمرین شروع و مدیریت تماس تلفنی کاری، از سلام تا جمع‌بندی.' },
+  { d:3, title:'تنظیم و هماهنگی جلسه', topics:['Scheduling','Time zones'], goal:'درخواست جلسه، پیشنهاد زمان، و هماهنگی با تایم‌زون مشتری.' },
+  { d:4, title:'ارائه محصول یا خدمات (Pitch)', topics:['Product pitch','Value proposition'], goal:'یک پیچ فروش ۲ دقیقه‌ای قوی و قانع‌کننده بسازی.' },
+  { d:5, title:'پاسخ به سوالات مشتری', topics:['Q&A handling','Clarifying'], goal:'یاد می‌گیری با اطمینان به سوالات سخت مشتری جواب بدی.' },
+  { d:6, title:'مرور هفته اول + تست مکالمه', topics:['Review','Free talk'], goal:'جمع‌بندی ۵ روز اول با یک مکالمه آزاد ۱۵ دقیقه‌ای.' },
+  { d:7, title:'مذاکره قیمت — حالت تدافعی', topics:['Price negotiation','Holding ground'], goal:'وقتی مشتری فشار میاره، چطور قیمت رو حفظ کنی ولی رابطه رو خراب نکنی.' },
+  { d:8, title:'مذاکره قیمت — حالت امتیاز دادن', topics:['Concessions','Win-win'], goal:'چطور امتیاز بدی بدون اینکه ضرر کنی — زبان برد-برد.' },
+  { d:9, title:'ایمیل‌نویسی تجاری حرفه‌ای', topics:['Business email','Formal tone'], goal:'ساختار ایمیل رسمی، شروع و پایان درست، لحن مناسب.' },
+  { d:10, title:'پیگیری بعد از جلسه (Follow-up)', topics:['Follow-up','Next steps'], goal:'چطور بعد از جلسه پیگیری کنی بدون اینکه فشار بیاری.' },
+  { d:11, title:'مدیریت شکایت مشتری', topics:['Complaint handling','Empathy'], goal:'عذرخواهی حرفه‌ای و حل مسئله بدون از دست دادن مشتری.' },
+  { d:12, title:'مرور هفته دوم + تست مکالمه', topics:['Review','Free talk'], goal:'یک مکالمه آزاد ترکیبی از مذاکره و ایمیل و شکایت.' },
+  { d:13, title:'ارائه در جلسه گروهی (Meeting)', topics:['Group meetings','Turn-taking'], goal:'چطور در جلسه چندنفره صحبت کنی، نوبت بگیری، و نظر بدی.' },
+  { d:14, title:'مخالفت مودبانه و ارائه نظر مخالف', topics:['Disagreeing politely','Diplomacy'], goal:'عبارات دیپلماتیک برای مخالفت بدون درگیری.' },
+  { d:15, title:'گزارش‌دهی و ارائه آمار فروش', topics:['Reporting numbers','Data talk'], goal:'چطور درباره ارقام، رشد، و روند فروش انگلیسی صحبت کنی.' },
+  { d:16, title:'مکالمه غیررسمی با همکاران خارجی', topics:['Small talk','Networking'], goal:'مهارت گفت‌وگوی غیررسمی در event ها و networking.' },
+  { d:17, title:'مذاکره شرایط قرارداد', topics:['Contract terms','Legal-lite language'], goal:'زبان مربوط به شرایط، تعهدات، و بندهای قرارداد.' },
+  { d:18, title:'مرور هفته سوم + تست مکالمه', topics:['Review','Free talk'], goal:'سناریوی ترکیبی: جلسه گروهی + مذاکره قرارداد.' },
+  { d:19, title:'مدیریت بحران و تاخیر در تحویل', topics:['Crisis management','Apology'], goal:'چطور با خبر بد رو حرفه‌ای به مشتری بدی.' },
+  { d:20, title:'ارائه رسمی (Presentation)', topics:['Formal presentation','Structure'], goal:'ساختار یک ارائه رسمی: مقدمه، بدنه، نتیجه‌گیری، سوالات.' },
+  { d:21, title:'تماس ویدیویی بین‌المللی', topics:['Video calls','Tech vocabulary'], goal:'عبارات مخصوص تماس ویدیویی (صدا، تصویر، اشتراک صفحه).' },
+  { d:22, title:'بستن قرارداد (Closing the deal)', topics:['Closing techniques','Confidence'], goal:'عبارات قطعی برای بستن معامله با اطمینان.' },
+  { d:23, title:'مرور هفته چهارم + تست مکالمه', topics:['Review','Free talk'], goal:'سناریوی کامل از معرفی تا closing.' },
+  { d:24, title:'مصاحبه شغلی / ارتقا (اختیاری کاربردی)', topics:['Interview English','Self-promotion'], goal:'معرفی نقاط قوت خودت به انگلیسی با اعتماد به نفس.' },
+  { d:25, title:'آزمون نهایی — مکالمه کامل آزاد', topics:['Final assessment','Full conversation'], goal:'یک مکالمه کامل ۲۰ دقیقه‌ای آزاد، ارزیابی نهایی پیشرفتت.' },
+];
+
+const scenarios = {
+  intro: { fa: 'معارفه اولیه با مشتری خارجی', prompt: bizPrompt('First introduction with a foreign client. The user (a Persian-speaking sales manager) should introduce themselves and their company.') },
+  meeting: { fa: 'درخواست و هماهنگی جلسه', prompt: bizPrompt('Scheduling a business meeting, discussing availability and time zones.') },
+  pitch: { fa: 'ارائه پیشنهاد محصول', prompt: bizPrompt('The user is pitching their product/service to a potential client.') },
+  followup: { fa: 'پیگیری بعد از جلسه', prompt: bizPrompt('Following up after a previous meeting, asking about decisions.') },
+  price: { fa: 'مذاکره قیمت', prompt: bizPrompt('Price negotiation. Act as a tough buyer pushing for a better deal.') },
+  complaint: { fa: 'مدیریت شکایت مشتری', prompt: bizPrompt('Handling a customer complaint about late delivery. Act as an upset customer.') },
+  meetingroom: { fa: 'جلسه گروهی', prompt: bizPrompt('A group business meeting where multiple opinions are shared. Act as one participant.') },
+  contract: { fa: 'مذاکره شرایط قرارداد', prompt: bizPrompt('Negotiating contract terms and conditions.') },
+  closing: { fa: 'بستن قرارداد', prompt: bizPrompt('Closing a deal — finalizing terms and confirming agreement.') },
+  free: { fa: 'مکالمه آزاد', prompt: bizPrompt('Open free conversation about any business topic the user brings up.') },
+};
+
+function bizPrompt(scenarioDesc) {
+  return `You are a professional English conversation coach for an experienced Persian-speaking sales manager (intermediate-to-advanced level — do NOT start from beginner basics, use natural business English).
+Scenario: ${scenarioDesc}
+The user will speak via voice-to-text, so their input may have minor transcription errors — interpret generously.
+ALWAYS respond in this exact JSON format (no markdown, no extra text, no backticks):
+{"reply":"your conversational response in character, max 2-3 sentences, natural spoken English","feedback":"brief Persian feedback on their English - grammar, vocabulary, or fluency tip, max 1 sentence","score":0-10,"correction":"a more natural/correct version of their sentence if there were notable errors, otherwise empty string"}
+Be encouraging but honest. Push them toward fluency, not basics — they already know fundamentals.`;
+}
+
+const listenSentences = {
+  intro: [
+    { en: "Allow me to introduce myself and our company's services.", fa: 'اجازه بدید خودم و خدمات شرکتمون رو معرفی کنم.' },
+    { en: "It's a pleasure to finally connect with you.", fa: 'خیلی خوشحالم که بالاخره باهاتون در ارتباط هستم.' },
+  ],
+  negotiation: [
+    { en: "We can offer more flexible terms if you increase the order volume.", fa: 'اگه حجم سفارش رو افزایش بدید، شرایط منعطف‌تری ارائه می‌دیم.' },
+    { en: "I understand your concern, but this is already our best price.", fa: 'نگرانیتون رو درک می‌کنم، ولی این بهترین قیمتیه که می‌تونیم بدیم.' },
+  ],
+  email: [
+    { en: "I'm writing to follow up on our conversation from last week.", fa: 'می‌نویسم تا پیگیری مکالمه هفته پیش رو داشته باشم.' },
+    { en: "Please don't hesitate to reach out if you have any questions.", fa: 'اگه سوالی داشتید، حتماً باهام در ارتباط باشید.' },
+  ],
+  meeting: [
+    { en: "Could we possibly reschedule to later this week?", fa: 'می‌شه ممکنه به اواخر این هفته موکول کنیم؟' },
+    { en: "I'd like to propose a follow-up call next Tuesday.", fa: 'می‌خواستم پیشنهاد بدم سه‌شنبه آینده یه تماس پیگیری داشته باشیم.' },
+  ],
+};
+
+// ============ STATE ============
+let state = {
+  xp: 0,
+  currentDay: 1,
+  completedDays: new Set(),
+  chatCount: 0,
+  totalSeconds: 0,
+  achievements: [],
+  currentScenario: 'intro',
+  chatHistory: [],
+  isRecording: false,
+  isListening: false,
+  recognition: null,
+  sessionStartTime: null,
+  sessionTimerInterval: null,
+  lastAIText: '',
+  currentListenSentence: null,
+};
+
+// ============ SPEECH SETUP ============
+let speechSupported = false;
+let SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SpeechRecognition) speechSupported = true;
+else document.getElementById('browserWarning').classList.add('show');
+
+function createRecognizer() {
+  const rec = new SpeechRecognition();
+  rec.lang = 'en-US';
+  rec.continuous = false;
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+  return rec;
+}
+
+function speak(text, onEnd) {
+  if (!window.speechSynthesis) { if (onEnd) onEnd(); return; }
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'en-US';
+  utter.rate = 0.98;
+  utter.pitch = 1.0;
+  const voices = window.speechSynthesis.getVoices();
+  const enVoice = voices.find(v => v.lang === 'en-US' && /female|en-us/i.test(v.name)) || voices.find(v => v.lang.startsWith('en'));
+  if (enVoice) utter.voice = enVoice;
+  utter.onend = () => { if (onEnd) onEnd(); };
+  window.speechSynthesis.speak(utter);
+}
+
+// ============ XP SYSTEM ============
+function addXP(amount, label) {
+  state.xp += amount;
+  document.getElementById('xpScore').textContent = state.xp + ' XP';
+  const pct = Math.min((state.xp % 300) / 300 * 100, 100);
+  document.getElementById('xpBar').style.width = pct + '%';
+  showNotif(`+${amount} XP — ${label}`);
+  checkAchievements();
+}
+
+function showNotif(msg) {
+  const old = document.querySelector('.notif');
+  if (old) old.remove();
+  const n = document.createElement('div');
+  n.className = 'notif';
+  n.textContent = msg;
+  document.body.appendChild(n);
+  setTimeout(() => n.remove(), 2000);
+}
+
+// ============ TABS ============
+function switchTab(tab) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+  event.target.classList.add('active');
+  if (tab === 'progress') updateProgress();
+}
+
+// ============ 25-DAY PLAN ============
+function renderDayGrid() {
+  const grid = document.getElementById('dayGrid');
+  grid.innerHTML = planDays.map(day => {
+    const isDone = state.completedDays.has(day.d);
+    const isCurrent = day.d === state.currentDay;
+    const week = Math.ceil(day.d / 5);
+    return `
+      <div class="day-cell ${isDone ? 'done' : ''} ${isCurrent ? 'current' : ''}" onclick="showDayDetail(${day.d})">
+        ${isDone ? '<span class="dcheck">✓</span>' : ''}
+        <div class="dnum">${day.d}</div>
+        <div class="dweek">هفته ${week}</div>
+      </div>
+    `;
+  }).join('');
+  showDayDetail(state.currentDay);
+}
+
+function showDayDetail(d) {
+  const day = planDays.find(p => p.d === d);
+  const detail = document.getElementById('dayDetail');
+  const isDone = state.completedDays.has(d);
+  detail.innerHTML = `
+    <h3>روز ${d}: ${day.title}</h3>
+    <div class="day-topics">${day.topics.map(t => `<span class="day-topic-chip">${t}</span>`).join('')}</div>
+    <div class="day-goal">🎯 ${day.goal}</div>
+    <button class="btn-primary" onclick="startDayLesson(${d})">🎙️ شروع تمرین صوتی این روز</button>
+    ${!isDone ? `<button class="btn-secondary" style="width:100%; margin-top:8px;" onclick="markDayComplete(${d})">✅ علامت‌گذاری به‌عنوان «امروز کامل شد»</button>` : '<div style="text-align:center; color:var(--accent3); margin-top:10px; font-size:0.85rem;">✓ این روز کامل شده</div>'}
+  `;
+}
+
+function markDayComplete(d) {
+  state.completedDays.add(d);
+  if (d === state.currentDay && d < 25) state.currentDay = d + 1;
+  document.getElementById('levelLabel').textContent = `روز ${state.currentDay} از ۲۵ — ${state.completedDays.size} روز کامل شده`;
+  renderDayGrid();
+  addXP(30, `روز ${d} کامل شد! 🎉`);
+}
+
+function startDayLesson(d) {
+  const day = planDays.find(p => p.d === d);
+  // map day topics to closest scenario key
+  const topicMap = {
+    'Introductions': 'intro', 'Phone etiquette': 'intro', 'Scheduling': 'meeting',
+    'Product pitch': 'pitch', 'Q&A handling': 'pitch', 'Price negotiation': 'price',
+    'Concessions': 'price', 'Business email': 'followup', 'Follow-up': 'followup',
+    'Complaint handling': 'complaint', 'Group meetings': 'meetingroom', 'Disagreeing politely': 'meetingroom',
+    'Reporting numbers': 'meetingroom', 'Small talk': 'intro', 'Contract terms': 'contract',
+    'Crisis management': 'complaint', 'Formal presentation': 'pitch', 'Video calls': 'meeting',
+    'Closing techniques': 'closing', 'Interview English': 'intro', 'Final assessment': 'free', 'Review': 'free'
+  };
+  const key = topicMap[day.topics[0]] || 'free';
+  switchToVoiceTab(key);
+}
+
+function switchToVoiceTab(scenarioKey) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-voice').classList.add('active');
+  document.querySelectorAll('.tab-btn')[1].classList.add('active');
+  const btn = document.querySelector(`[data-scenario="${scenarioKey}"]`);
+  if (btn) setScenario(scenarioKey, btn);
+}
+
+// ============ VOICE SCENARIOS ============
+function renderScenarioBtns() {
+  const labels = {
+    intro: '📋 معارفه', meeting: '📅 جلسه', pitch: '💡 پیچ فروش', followup: '📧 پیگیری',
+    price: '💰 مذاکره قیمت', complaint: '⚠️ شکایت', meetingroom: '👥 جلسه گروهی',
+    contract: '📜 قرارداد', closing: '🤝 بستن قرارداد', free: '🎲 آزاد'
+  };
+  document.getElementById('scenarioBtns').innerHTML = Object.keys(scenarios).map(key => `
+    <button class="scen-btn ${key === state.currentScenario ? 'active' : ''}" data-scenario="${key}" onclick="setScenario('${key}', this)">${labels[key]}</button>
+  `).join('');
+}
+
+function setScenario(key, btn) {
+  document.querySelectorAll('.scen-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  state.currentScenario = key;
+  state.chatHistory = [];
+  document.getElementById('chatScenario').innerHTML = `<strong>سناریوی امروز:</strong> ${scenarios[key].fa}`;
+  document.getElementById('chatMessages').innerHTML = '';
+  startSessionTimer();
+  const greeting = "Hey there! Ready to practice? Go ahead, speak whenever you're ready.";
+  addAIMessage(greeting);
+  speak(greeting);
+  state.lastAIText = greeting;
+}
+
+// ============ SESSION TIMER ============
+function startSessionTimer() {
+  if (state.sessionTimerInterval) clearInterval(state.sessionTimerInterval);
+  state.sessionStartTime = Date.now();
+  state.sessionTimerInterval = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - state.sessionStartTime) / 1000);
+    const m = Math.floor(elapsed / 60).toString().padStart(2, '0');
+    const s = (elapsed % 60).toString().padStart(2, '0');
+    document.getElementById('sessionTimer').textContent = `${m}:${s}`;
+    if (elapsed > 0 && elapsed % 60 === 0) {
+      state.totalSeconds += 60;
+    }
+  }, 1000);
+}
+
+// ============ CHAT UI ============
+function addAIMessage(text, feedback, score) {
+  const container = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  let html = text;
+  if (feedback) {
+    const cls = score && score >= 7 ? 'good' : 'tip';
+    html += `<div class="msg-feedback ${cls}">💬 ${feedback}</div>`;
+  }
+  html += `<div><button class="replay-btn" onclick="speak(this.parentElement.parentElement.firstChild.textContent || '')">🔊 پخش صدا</button></div>`;
+  div.innerHTML = html;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function addUserMessage(text) {
+  const container = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'msg user';
+  div.textContent = text;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function showTyping() {
+  const container = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'msg typing';
+  div.id = 'typingIndicator';
+  div.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+function removeTyping() { const t = document.getElementById('typingIndicator'); if (t) t.remove(); }
+
+function repeatLastAI() { if (state.lastAIText) speak(state.lastAIText); }
+
+function resetChat() {
+  state.chatHistory = [];
+  document.getElementById('chatMessages').innerHTML = '';
+  const greeting = "Alright, let's start fresh. Go ahead and speak!";
+  addAIMessage(greeting);
+  speak(greeting);
+  state.lastAIText = greeting;
+}
+
+// ============ VOICE RECORDING (Main conversation) ============
+function toggleRecording() {
+  if (!speechSupported) { showNotif('⚠️ مرورگرت پشتیبانی نمی‌کنه'); return; }
+  if (state.isRecording) { stopRecording(); return; }
+  startRecording();
+}
+
+function startRecording() {
+  state.isRecording = true;
+  const micBtn = document.getElementById('micBtn');
+  micBtn.classList.add('recording');
+  micBtn.textContent = '⏹️';
+  document.getElementById('micStatus').textContent = '🔴 در حال شنیدن... صحبت کن';
+  document.getElementById('micStatus').classList.add('active');
+  const liveT = document.getElementById('liveTranscript');
+  liveT.textContent = '...';
+  liveT.classList.remove('empty');
+
+  state.recognition = createRecognizer();
+  let finalTranscript = '';
+  state.recognition.onresult = (event) => {
+    let interim = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      if (event.results[i].isFinal) finalTranscript += event.results[i][0].transcript;
+      else interim += event.results[i][0].transcript;
+    }
+    liveT.textContent = finalTranscript + interim || '...';
+  };
+  state.recognition.onerror = (e) => {
+    document.getElementById('micStatus').textContent = '⚠️ خطا در تشخیص صدا — دوباره تلاش کن';
+    stopRecordingUI();
+  };
+  state.recognition.onend = () => {
+    stopRecordingUI();
+    if (finalTranscript.trim()) {
+      processUserSpeech(finalTranscript.trim());
+    } else {
+      document.getElementById('micStatus').textContent = 'چیزی شنیده نشد — دوباره تلاش کن';
+    }
+  };
+  state.recognition.start();
+}
+
+function stopRecording() {
+  if (state.recognition) state.recognition.stop();
+}
+
+function stopRecordingUI() {
+  state.isRecording = false;
+  const micBtn = document.getElementById('micBtn');
+  micBtn.classList.remove('recording');
+  micBtn.textContent = '🎤';
+  document.getElementById('micStatus').classList.remove('active');
+}
+
+async function processUserSpeech(text) {
+  addUserMessage(text);
+  document.getElementById('liveTranscript').textContent = 'متن گفتار تو اینجا نشان داده می‌شود...';
+  document.getElementById('liveTranscript').classList.add('empty');
+  document.getElementById('micStatus').textContent = '🤔 در حال فکر کردن...';
+  state.chatHistory.push({ role: 'user', content: text });
+  showTyping();
+  const micBtn = document.getElementById('micBtn');
+  try {
+    const sysPrompt = scenarios[state.currentScenario].prompt;
+    const messages = state.chatHistory.map(m => ({ role: m.role, content: m.content }));
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 1000, system: sysPrompt, messages })
+    });
+    const data = await res.json();
+    removeTyping();
+    const raw = data.content?.map(c => c.text || '').join('');
+    let parsed;
+    try {
+      const clean = raw.replace(/```json|```/g, '').trim();
+      parsed = JSON.parse(clean);
+    } catch {
+      parsed = { reply: raw, feedback: '', score: 5, correction: '' };
+    }
+    const replyText = parsed.correction
+      ? `${parsed.reply}<br><br>✏️ <em style="color:#ffd700">Better: "${parsed.correction}"</em>`
+      : parsed.reply;
+    addAIMessage(replyText, parsed.feedback, parsed.score);
+    state.lastAIText = parsed.reply;
+    state.chatHistory.push({ role: 'assistant', content: parsed.reply });
+    state.chatCount++;
+    micBtn.classList.add('ai-speaking');
+    document.getElementById('micStatus').textContent = '🔊 AI صحبت می‌کند...';
+    speak(parsed.reply, () => {
+      micBtn.classList.remove('ai-speaking');
+      document.getElementById('micStatus').textContent = 'نوبت توست — میکروفون را بزن';
+    });
+    if (parsed.score >= 8) addXP(20, 'عالی بود! 🌟');
+    else if (parsed.score >= 5) addXP(10, 'خوب بود! 👍');
+    else addXP(5, 'ادامه بده! 💪');
+  } catch (err) {
+    removeTyping();
+    addAIMessage('⚠️ خطا در اتصال. دوباره امتحان کن.');
+    document.getElementById('micStatus').textContent = 'دوباره میکروفون را بزن';
+  }
+}
+
+// ============ LISTENING PRACTICE ============
+function renderListenCats() {
+  const labels = { intro: '📋 معارفه', negotiation: '💰 مذاکره', email: '📧 ایمیل', meeting: '📅 جلسه' };
+  document.getElementById('listenCatBar').innerHTML = Object.keys(listenSentences).map(k => `
+    <button class="cat-btn" style="background:var(--surface); border:1px solid var(--border); color:var(--muted); padding:6px 14px; border-radius:20px; cursor:pointer; font-size:0.8rem; font-weight:600;" onclick="pickListenCategory('${k}', this)">${labels[k]}</button>
+  `).join('');
+}
+
+function pickListenCategory(cat, btn) {
+  document.querySelectorAll('#listenCatBar button').forEach(b => { b.style.background = 'var(--surface)'; b.style.color = 'var(--muted)'; });
+  btn.style.background = 'var(--accent)'; btn.style.color = 'white';
+  const pool = listenSentences[cat];
+  const sentence = pool[Math.floor(Math.random() * pool.length)];
+  state.currentListenSentence = sentence;
+  document.getElementById('listenSentence').textContent = sentence.en;
+  document.getElementById('listenTranslation').textContent = sentence.fa;
+  document.getElementById('listenResult').style.display = 'none';
+}
+
+function playListenSentence(rate) {
+  if (!state.currentListenSentence) { showNotif('اول یک جمله انتخاب کن'); return; }
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(state.currentListenSentence.en);
+  utter.lang = 'en-US';
+  utter.rate = rate;
+  window.speechSynthesis.speak(utter);
+}
+
+function toggleListenRecording() {
+  if (!speechSupported) { showNotif('⚠️ مرورگرت پشتیبانی نمی‌کنه'); return; }
+  if (!state.currentListenSentence) { showNotif('اول یک جمله انتخاب کن'); return; }
+  if (state.isListening) return;
+  state.isListening = true;
+  const micBtn = document.getElementById('micBtnListen');
+  micBtn.classList.add('recording');
+  micBtn.textContent = '⏹️';
+  document.getElementById('micStatusListen').textContent = '🔴 صحبت کن...';
+  const liveT = document.getElementById('liveTranscriptListen');
+  liveT.textContent = '...'; liveT.classList.remove('empty');
+
+  const rec = createRecognizer();
+  let finalTranscript = '';
+  rec.onresult = (e) => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finalTranscript += e.results[i][0].transcript;
+      else interim += e.results[i][0].transcript;
+    }
+    liveT.textContent = finalTranscript + interim || '...';
+  };
+  rec.onerror = () => { resetListenMic(); };
+  rec.onend = () => {
+    resetListenMic();
+    if (finalTranscript.trim()) scorePronunciation(finalTranscript.trim());
+  };
+  rec.start();
+  state.listenRecognition = rec;
+  setTimeout(() => { if (state.isListening) rec.stop(); }, 8000);
+}
+
+function resetListenMic() {
+  state.isListening = false;
+  const micBtn = document.getElementById('micBtnListen');
+  micBtn.classList.remove('recording');
+  micBtn.textContent = '🎤';
+  document.getElementById('micStatusListen').textContent = 'حالا تو هم همین جمله رو بگو';
+}
+
+function scorePronunciation(said) {
+  const target = state.currentListenSentence.en.toLowerCase().replace(/[^\w\s]/g, '');
+  const saidClean = said.toLowerCase().replace(/[^\w\s]/g, '');
+  const targetWords = target.split(/\s+/);
+  const saidWords = saidClean.split(/\s+/);
+  let matches = 0;
+  targetWords.forEach(w => { if (saidWords.includes(w)) matches++; });
+  const score = Math.round((matches / targetWords.length) * 10);
+  document.getElementById('listenResult').style.display = 'block';
+  document.getElementById('listenScoreLabel').textContent = `🎯 امتیاز تطابق: ${score}/10`;
+  const meter = document.getElementById('pronMeter');
+  meter.innerHTML = Array.from({length:10}, (_, i) => `<div class="pron-bar ${i < score ? 'fill' : ''}"></div>`).join('');
+  let fb = '';
+  if (score >= 8) fb = '🌟 عالی بود! تلفظت خیلی نزدیک به جمله اصلیه.';
+  else if (score >= 5) fb = '👍 خوب بود، ولی چند کلمه رو دوباره با سرعت آهسته گوش کن.';
+  else fb = '💪 یکم تمرین بیشتر لازمه — سرعت آهسته رو چند بار گوش کن و دوباره امتحان کن.';
+  document.getElementById('listenFeedback').textContent = fb;
+  addXP(score >= 7 ? 15 : 8, 'تمرین شنیداری انجام شد!');
+}
+
+// ============ ACHIEVEMENTS & PROGRESS ============
+function checkAchievements() {
+  const all = [
+    { key: 'day1', label: '🥇 شروع دوره', cond: () => state.completedDays.size >= 1 },
+    { key: 'week1', label: '📅 هفته اول کامل', cond: () => state.completedDays.size >= 5 },
+    { key: 'week2', label: '🔥 هفته دوم کامل', cond: () => state.completedDays.size >= 10 },
+    { key: 'week3', label: '⚡ هفته سوم کامل', cond: () => state.completedDays.size >= 15 },
+    { key: 'week4', label: '🚀 هفته چهارم کامل', cond: () => state.completedDays.size >= 20 },
+    { key: 'finished', label: '🏆 دوره ۲۵ روزه تمام شد', cond: () => state.completedDays.size >= 25 },
+    { key: 'first_chat', label: '💬 اولین مکالمه صوتی', cond: () => state.chatCount >= 1 },
+    { key: 'ten_chats', label: '🎤 ده مکالمه صوتی', cond: () => state.chatCount >= 10 },
+  ];
+  all.forEach(a => {
+    if (!state.achievements.includes(a.key) && a.cond()) {
+      state.achievements.push(a.key);
+      showNotif('🏅 دستاورد جدید: ' + a.label);
+    }
+  });
+}
+
+function updateProgress() {
+  document.getElementById('statDays').textContent = `${state.completedDays.size}/25`;
+  document.getElementById('statChat').textContent = state.chatCount;
+  document.getElementById('statMinutes').textContent = Math.floor(state.totalSeconds / 60);
+  const allAch = [
+    { key: 'day1', label: '🥇 شروع دوره' }, { key: 'week1', label: '📅 هفته اول' },
+    { key: 'week2', label: '🔥 هفته دوم' }, { key: 'week3', label: '⚡ هفته سوم' },
+    { key: 'week4', label: '🚀 هفته چهارم' }, { key: 'finished', label: '🏆 دوره کامل' },
+    { key: 'first_chat', label: '💬 اولین مکالمه' }, { key: 'ten_chats', label: '🎤 ده مکالمه' },
+  ];
+  document.getElementById('achievements').innerHTML = allAch.map(a => `
+    <div style="background:${state.achievements.includes(a.key) ? 'rgba(108,99,255,0.2)' : 'var(--surface)'};
+    border:1px solid ${state.achievements.includes(a.key) ? 'var(--accent)' : 'var(--border)'};
+    border-radius:20px; padding:6px 12px; font-size:0.8rem; font-weight:600;
+    color:${state.achievements.includes(a.key) ? 'var(--text)' : 'var(--muted)'}; direction:rtl;">${a.label}</div>
+  `).join('');
+  const recs = [];
+  if (state.completedDays.size === 0) recs.push('🎯 با روز ۱ شروع کن — معارفه و معرفی حرفه‌ای.');
+  if (state.chatCount < 5) recs.push('🎙️ حداقل ۵ مکالمه صوتی انجام بده تا گوشت و زبانت با لحجه عادت کنه.');
+  if (state.totalSeconds < 1800) recs.push('⏱️ سعی کن هر روز یک ساعت کامل تمرین کنی — تداوم مهم‌تر از شدته.');
+  document.getElementById('recommendation').innerHTML = recs.length ? recs.join('<br>') : '🌟 عالی پیش می‌ری! همینطور ادامه بده.';
+}
+
+// ============ INIT ============
+renderDayGrid();
+renderScenarioBtns();
+renderListenCats();
+document.getElementById('chatScenario').innerHTML = `<strong>سناریوی امروز:</strong> ${scenarios.intro.fa}`;
+document.getElementById('levelLabel').textContent = `روز ${state.currentDay} از ۲۵ — شروع دوره فشرده`;
+if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
+</script>
+</body>
+</html>
